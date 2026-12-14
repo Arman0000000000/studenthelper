@@ -7,292 +7,628 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: var(--tg-theme-bg-color, #18222d);
-      --secondary-bg: var(--tg-theme-secondary-bg-color, #212e3c);
-      --text: var(--tg-theme-text-color, #ffffff);
-      --hint: var(--tg-theme-hint-color, #8b9bb0);
-      --button: var(--tg-theme-button-color, #3390ec);
-      --button-text: var(--tg-theme-button-text-color, #ffffff);
+      --bg: var(--tg-theme-bg-color, #0f172a);
+      --card: var(--tg-theme-secondary-bg-color, #1e293b);
+      --text: var(--tg-theme-text-color, #f8fafc);
+      --hint: var(--tg-theme-hint-color, #94a3b8);
+      --accent: var(--tg-theme-button-color, #3b82f6);
+      --accent-text: var(--tg-theme-button-text-color, #ffffff);
+      --border: rgba(148, 163, 184, 0.14);
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
       background-color: var(--bg);
       color: var(--text);
-      padding: 16px;
-      padding-bottom: 40px;
+      padding: 16px 16px 88px;
+      line-height: 1.45;
     }
 
-    .header {
-      margin-bottom: 20px;
+    /* Вкладки */
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
-    .header h1 {
-      font-size: 22px;
+    /* Минималистичная шапка и карточка о боте */
+    .hero {
+      padding: 8px 4px 18px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(59, 130, 246, 0.14);
+      padding: 4px 10px;
+      border-radius: 99px;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-size: 24px;
       font-weight: 700;
+      letter-spacing: -0.4px;
     }
-
-    .header p {
+    .hero p {
       font-size: 14px;
       color: var(--hint);
-      margin-top: 4px;
+      margin-top: 6px;
     }
 
     .card {
-      background-color: var(--secondary-bg);
-      border-radius: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
       padding: 16px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
     .card-title {
       font-size: 15px;
       font-weight: 600;
+    }
+    .card-sub {
+      font-size: 12px;
       color: var(--hint);
-      margin-bottom: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
     }
 
-    /* Таймер Помодоро */
-    .timer-display {
-      font-size: 48px;
-      font-weight: 800;
-      text-align: center;
-      margin: 8px 0 16px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .btn-row {
-      display: flex;
+    /* Сетка возможностей бота на главной */
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
+      margin-top: 12px;
+    }
+    .feature-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .feature-icon {
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+    .feature-title {
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .feature-desc {
+      font-size: 11px;
+      color: var(--hint);
+      margin-top: 2px;
+    }
+
+    /* Формы и кнопки */
+    .form-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    label {
+      font-size: 12px;
+      color: var(--hint);
+      display: block;
+      margin-bottom: 4px;
+    }
+    input, select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
     }
 
     button {
       border: none;
       border-radius: 12px;
       padding: 12px 16px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      transition: opacity 0.15s;
+      transition: transform 0.1s, opacity 0.15s;
     }
-
     button:active {
-      opacity: 0.8;
+      transform: scale(0.98);
+      opacity: 0.9;
     }
-
     .btn-primary {
-      background-color: var(--button);
-      color: var(--button-text);
-      flex: 1;
+      background: var(--accent);
+      color: var(--accent-text);
+      width: 100%;
     }
-
-    .btn-secondary {
-      background-color: rgba(139, 155, 176, 0.2);
+    .btn-ghost {
+      background: rgba(148, 163, 184, 0.14);
       color: var(--text);
     }
 
     /* Список задач */
-    .input-group {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    input {
-      flex: 1;
-      background-color: var(--bg);
-      border: 1px solid rgba(139, 155, 176, 0.25);
-      border-radius: 12px;
-      padding: 12px;
-      color: var(--text);
-      font-size: 15px;
-      outline: none;
-    }
-
     .task-list {
-      list-style: none;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
-
     .task-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background-color: var(--bg);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
       padding: 12px;
-      border-radius: 12px;
-      font-size: 15px;
-    }
-
-    .task-item.done span {
-      text-decoration: line-through;
-      color: var(--hint);
-    }
-
-    .task-left {
       display: flex;
+      justify-content: space-between;
       align-items: center;
       gap: 10px;
-      cursor: pointer;
+    }
+    .task-item.done {
+      opacity: 0.55;
+    }
+    .task-item.done .task-name {
+      text-decoration: line-through;
+    }
+    .task-info {
       flex: 1;
+      cursor: pointer;
+    }
+    .task-name {
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .task-meta {
+      font-size: 12px;
+      color: var(--hint);
+      margin-top: 3px;
+    }
+    .task-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .icon-btn {
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text);
+      padding: 6px 9px;
+      border-radius: 9px;
+      font-size: 13px;
+    }
+    .icon-btn.del {
+      color: #f87171;
     }
 
-    .delete-btn {
-      background: none;
-      color: #ff595a;
-      padding: 4px 8px;
-      font-size: 16px;
+    /* Блок сна */
+    .sleep-stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin: 12px 0;
+    }
+    .sleep-hours {
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .sleep-quality {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      font-weight: 600;
+    }
+    .sleep-quality.warn {
+      background: rgba(250, 204, 21, 0.16);
+      color: #facc15;
     }
 
-    .empty-msg {
+    /* Нижняя панель навигации */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+      z-index: 50;
+    }
+    .nav-btn {
+      background: transparent;
+      color: var(--hint);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+    .nav-btn span.ico {
+      font-size: 18px;
+    }
+    .nav-btn.active {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .empty {
       text-align: center;
       color: var(--hint);
-      font-size: 14px;
-      padding: 12px 0;
+      font-size: 13px;
+      padding: 14px 0;
     }
   </style>
 </head>
 <body>
 
-  <div class="header">
-    <h1 id="greeting">Привет, студент! 👋</h1>
-    <p>Твой планировщик учебы и фокуса</p>
-  </div>
+  <!-- ВКЛАДКА 1: ГЛАВНАЯ (Представление бота + задачи) -->
+  <div id="tab-home" class="tab-content active">
+    <div class="hero">
+      <div class="badge">Student Helper • v2.0</div>
+      <h1 id="greeting">Привет, студент!</h1>
+      <p>Умный помощник для учебы, дедлайнов и здорового режима сна прямо в Telegram.</p>
+    </div>
 
-  <!-- Блок 1: Таймер фокуса -->
-  <div class="card">
-    <div class="card-title">⏱ Таймер фокуса (Помодоро)</div>
-    <div class="timer-display" id="timer">25:00</div>
-    <div class="btn-row">
-      <button class="btn-primary" id="startBtn" onclick="toggleTimer()">Старт</button>
-      <button class="btn-secondary" onclick="resetTimer()">Сброс</button>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Что умеет этот бот</span>
+        <span class="card-sub">24/7 авто-напоминания</span>
+      </div>
+      <div class="features-grid">
+        <div class="feature-box">
+          <div class="feature-icon">🔔</div>
+          <div class="feature-title">Умные алерты</div>
+          <div class="feature-desc">Предупредит в чате до дедлайна</div>
+        </div>
+        <div class="feature-box">
+          <div class="feature-icon">🌙</div>
+          <div class="feature-title">Режим сна</div>
+          <div class="feature-desc">Расчет циклов и будильник</div>
+        </div>
+        <div class="feature-box">
+          <div class="feature-icon">📚</div>
+          <div class="feature-title">Контроль задач</div>
+          <div class="feature-desc">Все пары и лабы в одном окне</div>
+        </div>
+        <div class="feature-box">
+          <div class="feature-icon">⚡</div>
+          <div class="feature-title">Фокус-режим</div>
+          <div class="feature-desc">Без лишнего шума и отвлечений</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Быстрое добавление новой задачи -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">➕ Новая задача и уведомление</span>
+      </div>
+      <div class="form-col">
+        <div>
+          <label>Название задачи</label>
+          <input type="text" id="taskName" placeholder="Например: Сдать курсовую / Подготовиться к тесту">
+        </div>
+        <div class="row-2">
+          <div>
+            <label>Дата и время срока</label>
+            <input type="datetime-local" id="taskTime">
+          </div>
+          <div>
+            <label>Напомнить заранее</label>
+            <select id="remindBefore">
+              <option value="15">За 15 минут</option>
+              <option value="30" selected>За 30 минут</option>
+              <option value="60">За 1 час</option>
+              <option value="180">За 3 часа</option>
+              <option value="1440">За 1 день</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="addTask()">Добавить задачу и включить уведомление</button>
+      </div>
+    </div>
+
+    <!-- Активные задачи на главной -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📋 Ближайшие задачи</span>
+        <span class="card-sub" id="taskCounter">0 активных</span>
+      </div>
+      <div class="task-list" id="homeTaskList"></div>
     </div>
   </div>
 
-  <!-- Блок 2: Задачи и дедлайны -->
-  <div class="card">
-    <div class="card-title">📚 Мои задачи и дедлайны</div>
-    <div class="input-group">
-      <input type="text" id="taskInput" placeholder="Например: Сдать лабу по физике">
-      <button class="btn-primary" style="flex: 0 0 auto;" onclick="addTask()">+</button>
+  <!-- ВКЛАДКА 2: ТАЙМЕР СНА И ПРОБУЖДЕНИЯ -->
+  <div id="tab-sleep" class="tab-content">
+    <div class="hero">
+      <div class="badge">Режим восстановления</div>
+      <h1>Сон и пробуждение</h1>
+      <p>Настрой график, чтобы высыпаться перед парами и вовремя ложиться спать.</p>
     </div>
-    <ul class="task-list" id="taskList"></ul>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🌙 Настройка расписания сна</span>
+      </div>
+      <div class="form-col">
+        <div class="row-2">
+          <div>
+            <label>Ложусь спать</label>
+            <input type="time" id="sleepStart" value="23:30" onchange="calcSleep()">
+          </div>
+          <div>
+            <label>Пробуждение</label>
+            <input type="time" id="sleepEnd" value="07:00" onchange="calcSleep()">
+          </div>
+        </div>
+
+        <div class="sleep-stats">
+          <div>
+            <div class="card-sub">Длительность сна</div>
+            <div class="sleep-hours" id="sleepDuration">7 ч 30 мин</div>
+          </div>
+          <div class="sleep-quality" id="sleepBadge">5 циклов • Норма</div>
+        </div>
+
+        <div class="card-sub" id="sleepTip" style="margin-bottom: 4px;">
+          💡 Оптимально: бот напомнит о подготовке ко сну за 30 минут до отбоя.
+        </div>
+
+        <button class="btn-primary" onclick="saveSleepSchedule()">Сохранить график и отправить в бот</button>
+      </div>
+    </div>
   </div>
+
+  <!-- ВКЛАДКА 3: ВСЕ ЗАДАЧИ -->
+  <div id="tab-tasks" class="tab-content">
+    <div class="hero">
+      <div class="badge">Трекер дедлайнов</div>
+      <h1>Все мои задачи</h1>
+      <p>Нажми на задачу, чтобы отметить выполненной, или на 🔔 для отправки в бот.</p>
+    </div>
+    <div class="card">
+      <div class="task-list" id="allTaskList"></div>
+    </div>
+  </div>
+
+  <!-- НИЖНЯЯ НАВИГАЦИЯ -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-home" onclick="switchTab('home')">
+      <span class="ico">🏠</span>
+      <span>Главная</span>
+    </button>
+    <button class="nav-btn" id="nav-sleep" onclick="switchTab('sleep')">
+      <span class="ico">🌙</span>
+      <span>Сон</span>
+    </button>
+    <button class="nav-btn" id="nav-tasks" onclick="switchTab('tasks')">
+      <span class="ico">✅</span>
+      <span>Задачи</span>
+    </button>
+  </nav>
 
   <script>
-    // Инициализация Telegram Web App
     const tg = window.Telegram.WebApp;
     tg.ready();
     tg.expand();
 
-    // Подставляем имя пользователя из Telegram
-    if (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) {
-      document.getElementById('greeting').textContent = `Привет, ${tg.initDataUnsafe.user.first_name}! 👋`;
+    // Имя пользователя из Telegram
+    if (tg.initDataUnsafe?.user?.first_name) {
+      document.getElementById('greeting').textContent = `Привет, ${tg.initDataUnsafe.user.first_name}!`;
     }
 
-    // --- Логика таймера ---
-    let timeLeft = 25 * 60;
-    let timerId = null;
+    // Устанавливаем текущее время + 2 часа по умолчанию в поле даты
+    function setDefaultDateTime() {
+      const now = new Date(Date.now() + 2 * 60 * 60 * 1000);
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      document.getElementById('taskTime').value = now.toISOString().slice(0, 16);
+    }
+    setDefaultDateTime();
 
-    function updateTimerDisplay() {
-      const mins = Math.floor(timeLeft / 60).toString().padStart(2, '0');
-      const secs = (timeLeft % 60).toString().padStart(2, '0');
-      document.getElementById('timer').textContent = `${mins}:${secs}`;
+    // Переключение вкладок с легкой вибрацией
+    function switchTab(tabName) {
+      if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      document.getElementById('nav-' + tabName).classList.add('active');
     }
 
-    function toggleTimer() {
-      const btn = document.getElementById('startBtn');
-      if (timerId) {
-        clearInterval(timerId);
-        timerId = null;
-        btn.textContent = 'Продолжить';
-      } else {
-        btn.textContent = 'Пауза';
-        timerId = setInterval(() => {
-          if (timeLeft > 0) {
-            timeLeft--;
-            updateTimerDisplay();
-          } else {
-            clearInterval(timerId);
-            timerId = null;
-            btn.textContent = 'Старт';
-            tg.showAlert('Время вышло! Сделай перерыв на 5 минут 🎉');
-          }
-        }, 1000);
-      }
-    }
-
-    function resetTimer() {
-      clearInterval(timerId);
-      timerId = null;
-      timeLeft = 25 * 60;
-      document.getElementById('startBtn').textContent = 'Старт';
-      updateTimerDisplay();
-    }
-
-    // --- Логика задач (сохраняются в памяти телефона) ---
-    let tasks = JSON.parse(localStorage.getItem('student_tasks') || '[]');
+    // --- ЗАДАЧИ ---
+    let tasks = JSON.parse(localStorage.getItem('sh_tasks_v2') || '[]');
 
     function saveTasks() {
-      localStorage.setItem('student_tasks', JSON.stringify(tasks));
+      localStorage.setItem('sh_tasks_v2', JSON.stringify(tasks));
       renderTasks();
     }
 
     function addTask() {
-      const input = document.getElementById('taskInput');
-      const text = input.value.trim();
-      if (!text) return;
-      tasks.push({ text, done: false });
-      input.value = '';
-      saveTasks();
-    }
+      const nameInput = document.getElementById('taskName');
+      const timeInput = document.getElementById('taskTime');
+      const remindSelect = document.getElementById('remindBefore');
 
-    function toggleTask(index) {
-      tasks[index].done = !tasks[index].done;
-      saveTasks();
-    }
+      const name = nameInput.value.trim();
+      const deadline = timeInput.value;
+      const remindMinutes = parseInt(remindSelect.value, 10);
 
-    function deleteTask(index) {
-      tasks.splice(index, 1);
-      saveTasks();
-    }
-
-    function renderTasks() {
-      const list = document.getElementById('taskList');
-      list.innerHTML = '';
-      if (tasks.length === 0) {
-        list.innerHTML = '<div class="empty-msg">Задач пока нет. Добавь первую выше!</div>';
+      if (!name) {
+        tg.showAlert('Введи название задачи!');
         return;
       }
-      tasks.forEach((task, index) => {
-        const li = document.createElement('li');
-        li.className = 'task-item' + (task.done ? ' done' : '');
-        li.innerHTML = `
-          <div class="task-left" onclick="toggleTask(${index})">
-            <span>${task.done ? '✅' : '⬜'} ${task.text}</span>
-          </div>
-          <button class="delete-btn" onclick="deleteTask(${index})">✕</button>
-        `;
-        list.appendChild(li);
+      if (!deadline) {
+        tg.showAlert('Выбери дату и время дедлайна!');
+        return;
+      }
+
+      const newTask = {
+        id: Date.now(),
+        name,
+        deadline,
+        remindMinutes,
+        done: false
+      };
+
+      tasks.unshift(newTask);
+      saveTasks();
+      nameInput.value = '';
+      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+
+      // Передаем задачу в бот для постановки уведомления
+      sendToBot({
+        action: 'new_task',
+        task: name,
+        deadline: deadline,
+        remind_before_min: remindMinutes
       });
     }
 
-    // Добавление по клавише Enter
-    document.getElementById('taskInput').addEventListener('keypress', function (e) {
-      if (e.key === 'Enter') addTask();
-    });
+    function toggleTask(id) {
+      const t = tasks.find(x => x.id === id);
+      if (t) {
+        t.done = !t.done;
+        if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+        saveTasks();
+      }
+    }
 
+    function deleteTask(id) {
+      tasks = tasks.filter(x => x.id !== id);
+      saveTasks();
+    }
+
+    function formatDeadline(isoStr) {
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return isoStr;
+      return d.toLocaleString('ru-RU', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function renderTasks() {
+      const homeList = document.getElementById('homeTaskList');
+      const allList = document.getElementById('allTaskList');
+      const activeCount = tasks.filter(t => !t.done).length;
+      document.getElementById('taskCounter').textContent = `${activeCount} активных`;
+
+      const buildHtml = (items) => {
+        if (items.length === 0) {
+          return '<div class="empty">Задач пока нет. Добавь первую выше ↑</div>';
+        }
+        return items.map(t => `
+          <div class="task-item ${t.done ? 'done' : ''}">
+            <div class="task-info" onclick="toggleTask(${t.id})">
+              <div class="task-name">${t.done ? '✅' : '⬜'} ${t.name}</div>
+              <div class="task-meta">⏰ До: ${formatDeadline(t.deadline)} • 🔔 за ${t.remindMinutes} мин</div>
+            </div>
+            <div class="task-actions">
+              <button class="icon-btn" title="Напомнить в бот" onclick='sendToBot(${JSON.stringify({action: "remind_task", task: t.name, deadline: t.deadline, remind_before_min: t.remindMinutes})})'>🔔</button>
+              <button class="icon-btn del" onclick="deleteTask(${t.id})">✕</button>
+            </div>
+          </div>
+        `).join('');
+      };
+
+      homeList.innerHTML = buildHtml(tasks.slice(0, 3));
+      allList.innerHTML = buildHtml(tasks);
+    }
+
+    // --- СОН И ПРОБУЖДЕНИЕ ---
+    function calcSleep() {
+      const start = document.getElementById('sleepStart').value;
+      const end = document.getElementById('sleepEnd').value;
+      if (!start || !end) return;
+
+      const [sh, sm] = start.split(':').map(Number);
+      const [eh, em] = end.split(':').map(Number);
+
+      let startMins = sh * 60 + sm;
+      let endMins = eh * 60 + em;
+      if (endMins <= startMins) endMins += 24 * 60;
+
+      const diff = endMins - startMins;
+      const hours = Math.floor(diff / 60);
+      const mins = diff % 60;
+      const cycles = (diff / 90).toFixed(1);
+
+      document.getElementById('sleepDuration').textContent = `${hours} ч ${mins} мин`;
+      const badge = document.getElementById('sleepBadge');
+      if (diff >= 420 && diff <= 540) {
+        badge.textContent = `${cycles} циклов • Отлично`;
+        badge.className = 'sleep-quality';
+      } else {
+        badge.textContent = `${cycles} циклов • Мало сна`;
+        badge.className = 'sleep-quality warn';
+      }
+    }
+
+    function saveSleepSchedule() {
+      const sleepStart = document.getElementById('sleepStart').value;
+      const sleepEnd = document.getElementById('sleepEnd').value;
+      localStorage.setItem('sh_sleep', JSON.stringify({ sleepStart, sleepEnd }));
+      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+
+      sendToBot({
+        action: 'sleep_schedule',
+        sleep_time: sleepStart,
+        wake_time: sleepEnd
+      });
+    }
+
+    // Загрузка сохраненного сна
+    const savedSleep = JSON.parse(localStorage.getItem('sh_sleep') || 'null');
+    if (savedSleep) {
+      document.getElementById('sleepStart').value = savedSleep.sleepStart;
+      document.getElementById('sleepEnd').value = savedSleep.sleepEnd;
+    }
+    calcSleep();
     renderTasks();
+
+    // Отправка данных из Mini App обратно в Telegram-бот
+    function sendToBot(payload) {
+      try {
+        tg.sendData(JSON.stringify(payload));
+      } catch (e) {
+        tg.showAlert('Задача сохранена в приложении! Чтобы бот прислал уведомление в чат, открывай приложение через кнопку клавиатуры бота.');
+      }
+    }
   </script>
 </body>
 </html>
