@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Student Helper</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #18222d);
+      --secondary-bg: var(--tg-theme-secondary-bg-color, #212e3c);
+      --text: var(--tg-theme-text-color, #ffffff);
+      --hint: var(--tg-theme-hint-color, #8b9bb0);
+      --button: var(--tg-theme-button-color, #3390ec);
+      --button-text: var(--tg-theme-button-text-color, #ffffff);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      padding-bottom: 40px;
+    }
+
+    .header {
+      margin-bottom: 20px;
+    }
+
+    .header h1 {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .header p {
+      font-size: 14px;
+      color: var(--hint);
+      margin-top: 4px;
+    }
+
+    .card {
+      background-color: var(--secondary-bg);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--hint);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Таймер Помодоро */
+    .timer-display {
+      font-size: 48px;
+      font-weight: 800;
+      text-align: center;
+      margin: 8px 0 16px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    button:active {
+      opacity: 0.8;
+    }
+
+    .btn-primary {
+      background-color: var(--button);
+      color: var(--button-text);
+      flex: 1;
+    }
+
+    .btn-secondary {
+      background-color: rgba(139, 155, 176, 0.2);
+      color: var(--text);
+    }
+
+    /* Список задач */
+    .input-group {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    input {
+      flex: 1;
+      background-color: var(--bg);
+      border: 1px solid rgba(139, 155, 176, 0.25);
+      border-radius: 12px;
+      padding: 12px;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: var(--bg);
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 15px;
+    }
+
+    .task-item.done span {
+      text-decoration: line-through;
+      color: var(--hint);
+    }
+
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .delete-btn {
+      background: none;
+      color: #ff595a;
+      padding: 4px 8px;
+      font-size: 16px;
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--hint);
+      font-size: 14px;
+      padding: 12px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1 id="greeting">Привет, студент! 👋</h1>
+    <p>Твой планировщик учебы и фокуса</p>
+  </div>
+
+  <!-- Блок 1: Таймер фокуса -->
+  <div class="card">
+    <div class="card-title">⏱ Таймер фокуса (Помодоро)</div>
+    <div class="timer-display" id="timer">25:00</div>
+    <div class="btn-row">
+      <button class="btn-primary" id="startBtn" onclick="toggleTimer()">Старт</button>
+      <button class="btn-secondary" onclick="resetTimer()">Сброс</button>
+    </div>
+  </div>
+
+  <!-- Блок 2: Задачи и дедлайны -->
+  <div class="card">
+    <div class="card-title">📚 Мои задачи и дедлайны</div>
+    <div class="input-group">
+      <input type="text" id="taskInput" placeholder="Например: Сдать лабу по физике">
+      <button class="btn-primary" style="flex: 0 0 auto;" onclick="addTask()">+</button>
+    </div>
+    <ul class="task-list" id="taskList"></ul>
+  </div>
+
+  <script>
+    // Инициализация Telegram Web App
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    // Подставляем имя пользователя из Telegram
+    if (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) {
+      document.getElementById('greeting').textContent = `Привет, ${tg.initDataUnsafe.user.first_name}! 👋`;
+    }
+
+    // --- Логика таймера ---
+    let timeLeft = 25 * 60;
+    let timerId = null;
+
+    function updateTimerDisplay() {
+      const mins = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+      const secs = (timeLeft % 60).toString().padStart(2, '0');
+      document.getElementById('timer').textContent = `${mins}:${secs}`;
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById('startBtn');
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+        btn.textContent = 'Продолжить';
+      } else {
+        btn.textContent = 'Пауза';
+        timerId = setInterval(() => {
+          if (timeLeft > 0) {
+            timeLeft--;
+            updateTimerDisplay();
+          } else {
+            clearInterval(timerId);
+            timerId = null;
+            btn.textContent = 'Старт';
+            tg.showAlert('Время вышло! Сделай перерыв на 5 минут 🎉');
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timerId);
+      timerId = null;
+      timeLeft = 25 * 60;
+      document.getElementById('startBtn').textContent = 'Старт';
+      updateTimerDisplay();
+    }
+
+    // --- Логика задач (сохраняются в памяти телефона) ---
+    let tasks = JSON.parse(localStorage.getItem('student_tasks') || '[]');
+
+    function saveTasks() {
+      localStorage.setItem('student_tasks', JSON.stringify(tasks));
+      renderTasks();
+    }
+
+    function addTask() {
+      const input = document.getElementById('taskInput');
+      const text = input.value.trim();
+      if (!text) return;
+      tasks.push({ text, done: false });
+      input.value = '';
+      saveTasks();
+    }
+
+    function toggleTask(index) {
+      tasks[index].done = !tasks[index].done;
+      saveTasks();
+    }
+
+    function deleteTask(index) {
+      tasks.splice(index, 1);
+      saveTasks();
+    }
+
+    function renderTasks() {
+      const list = document.getElementById('taskList');
+      list.innerHTML = '';
+      if (tasks.length === 0) {
+        list.innerHTML = '<div class="empty-msg">Задач пока нет. Добавь первую выше!</div>';
+        return;
+      }
+      tasks.forEach((task, index) => {
+        const li = document.createElement('li');
+        li.className = 'task-item' + (task.done ? ' done' : '');
+        li.innerHTML = `
+          <div class="task-left" onclick="toggleTask(${index})">
+            <span>${task.done ? '✅' : '⬜'} ${task.text}</span>
+          </div>
+          <button class="delete-btn" onclick="deleteTask(${index})">✕</button>
+        `;
+        list.appendChild(li);
+      });
+    }
+
+    // Добавление по клавише Enter
+    document.getElementById('taskInput').addEventListener('keypress', function (e) {
+      if (e.key === 'Enter') addTask();
+    });
+
+    renderTasks();
+  </script>
+</body>
+</html>
