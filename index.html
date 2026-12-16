@@ -82,6 +82,7 @@
       justify-content: space-between;
       gap: 10px;
       box-shadow: 0 0 18px rgba(79, 195, 247, 0.16);
+      cursor: pointer;
     }
 
     .live-dot {
@@ -99,29 +100,16 @@
       50% { opacity: 0.4; transform: scale(0.85); }
     }
 
-    .live-info {
-      flex: 1;
-    }
-
-    .live-title {
-      font-size: 12px;
-      font-weight: 700;
-      color: #FFFFFF;
-    }
-
-    .live-sub {
-      font-size: 11px;
-      color: var(--primary);
-      margin-top: 2px;
-      font-weight: 600;
-    }
+    .live-info { flex: 1; }
+    .live-title { font-size: 12px; font-weight: 700; color: #FFFFFF; }
+    .live-sub { font-size: 11px; color: var(--primary); margin-top: 2px; font-weight: 600; }
 
     /* Tabs */
     .tabs {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      background: rgba(10, 19, 29, 0.8);
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      background: rgba(10, 19, 29, 0.85);
       padding: 5px;
       border-radius: 16px;
       border: 1px solid rgba(255, 255, 255, 0.06);
@@ -132,9 +120,9 @@
       background: transparent;
       border: none;
       color: var(--muted);
-      padding: 9px 4px;
-      border-radius: 12px;
-      font-size: 11px;
+      padding: 8px 2px;
+      border-radius: 11px;
+      font-size: 10px;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.2s ease;
@@ -175,9 +163,7 @@
       justify-content: space-between;
     }
 
-    .input-group {
-      margin-bottom: 11px;
-    }
+    .input-group { margin-bottom: 11px; }
 
     .row-2 {
       display: grid;
@@ -250,6 +236,17 @@
 
     .btn-primary:active {
       transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     /* Progress bar */
@@ -358,6 +355,39 @@
       font-size: 13px;
       cursor: pointer;
       flex-shrink: 0;
+    }
+
+    /* Pomodoro */
+    .timer-ring {
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      border: 4px solid var(--primary);
+      box-shadow: 0 0 24px var(--primary-glow), inset 0 0 18px rgba(79, 195, 247, 0.14);
+      margin: 12px auto 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .timer-display {
+      font-size: 34px;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+
+    .timer-label {
+      font-size: 11px;
+      color: var(--primary);
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .timer-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
     }
 
     /* Day Selector */
@@ -483,6 +513,7 @@
   <!-- Navigation Tabs -->
   <div class="tabs">
     <button class="tab-btn active" id="btn-tasks" onclick="switchTab('tasks', this)">📌 Задачи</button>
+    <button class="tab-btn" id="btn-focus" onclick="switchTab('focus', this)">⏱ Фокус</button>
     <button class="tab-btn" id="btn-schedule" onclick="switchTab('schedule', this)">📅 Пары</button>
     <button class="tab-btn" id="btn-attendance" onclick="switchTab('attendance', this)">📊 Пропуски</button>
     <button class="tab-btn" id="btn-sleep" onclick="switchTab('sleep', this)">🌙 Сон</button>
@@ -536,7 +567,34 @@
     </div>
   </div>
 
-  <!-- TAB 2: SCHEDULE -->
+  <!-- TAB 2: FOCUS (POMODORO) -->
+  <div id="tab-focus" class="section">
+    <div class="card" style="text-align: center;">
+      <div class="card-title" style="justify-content: center;">🎯 Таймер фокусировки</div>
+
+      <div class="chips" style="justify-content: center; margin-bottom: 10px;">
+        <div class="chip selected" onclick="setFocusMode(25, 'Учёба (25 мин)', this)">25 мин</div>
+        <div class="chip" onclick="setFocusMode(5, 'Перерыв (5 мин)', this)">5 мин</div>
+        <div class="chip" onclick="setFocusMode(45, 'Спринт (45 мин)', this)">45 мин</div>
+      </div>
+
+      <div class="timer-ring">
+        <div class="timer-display" id="focusDisplay">25:00</div>
+        <div class="timer-label" id="focusLabel">Учёба (25 мин)</div>
+      </div>
+
+      <div class="timer-controls">
+        <button class="btn-primary" id="focusStartBtn" onclick="toggleFocusTimer()">▶ Старт</button>
+        <button class="btn-secondary" onclick="resetFocusTimer()">↺ Сброс</button>
+      </div>
+
+      <div class="item-meta" style="margin-top: 12px;" id="focusSessionsText">
+        Сессий за сегодня: 0
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: SCHEDULE -->
   <div id="tab-schedule" class="section">
     <div class="card">
       <div class="card-title">📅 Расписание по дням</div>
@@ -578,7 +636,7 @@
     </div>
   </div>
 
-  <!-- TAB 3: ATTENDANCE / SKIP CALCULATOR -->
+  <!-- TAB 4: ATTENDANCE / SKIP CALCULATOR -->
   <div id="tab-attendance" class="section">
     <div class="card">
       <div class="card-title">📊 Калькулятор пропусков (N-ки)</div>
@@ -601,7 +659,7 @@
     </div>
   </div>
 
-  <!-- TAB 4: SLEEP -->
+  <!-- TAB 5: SLEEP -->
   <div id="tab-sleep" class="section">
     <div class="card">
       <div class="card-title">🌙 Калькулятор фаз сна</div>
@@ -757,7 +815,72 @@
       }).join('');
     }
 
-    // ================= 2. SCHEDULE =================
+    // ================= 2. FOCUS (POMODORO) =================
+    let focusInitial = 25 * 60;
+    let focusLeft = focusInitial;
+    let focusInterval = null;
+    const todayKey = new Date().toISOString().slice(0, 10);
+    let focusSessions = Number(localStorage.getItem('sh_focus_' + todayKey) || 0);
+
+    function renderFocusSessions() {
+      document.getElementById('focusSessionsText').textContent = `Сессий за сегодня: ${focusSessions}`;
+    }
+
+    function updateFocusDisplay() {
+      const m = String(Math.floor(focusLeft / 60)).padStart(2, '0');
+      const s = String(focusLeft % 60).padStart(2, '0');
+      document.getElementById('focusDisplay').textContent = `${m}:${s}`;
+    }
+
+    function setFocusMode(mins, label, el) {
+      clearInterval(focusInterval);
+      focusInterval = null;
+      document.getElementById('focusStartBtn').textContent = '▶ Старт';
+      document.querySelectorAll('#tab-focus .chip').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      focusInitial = mins * 60;
+      focusLeft = focusInitial;
+      document.getElementById('focusLabel').textContent = label;
+      updateFocusDisplay();
+    }
+
+    function toggleFocusTimer() {
+      const btn = document.getElementById('focusStartBtn');
+      if (focusInterval) {
+        clearInterval(focusInterval);
+        focusInterval = null;
+        btn.textContent = '▶ Продолжить';
+      } else {
+        btn.textContent = '⏸ Пауза';
+        focusInterval = setInterval(() => {
+          if (focusLeft > 0) {
+            focusLeft--;
+            updateFocusDisplay();
+          } else {
+            clearInterval(focusInterval);
+            focusInterval = null;
+            btn.textContent = '▶ Старт';
+            if (focusInitial >= 25 * 60) {
+              focusSessions++;
+              localStorage.setItem('sh_focus_' + todayKey, String(focusSessions));
+              renderFocusSessions();
+            }
+            tg?.HapticFeedback?.notificationOccurred('success');
+            alert('⏰ Сессия завершена!');
+          }
+        }, 1000);
+      }
+    }
+
+    function resetFocusTimer() {
+      clearInterval(focusInterval);
+      focusInterval = null;
+      focusLeft = focusInitial;
+      document.getElementById('focusStartBtn').textContent = '▶ Старт';
+      updateFocusDisplay();
+    }
+
+    // ================= 3. SCHEDULE =================
     let schedule = JSON.parse(localStorage.getItem('sh_schedule_v1') || '{}');
     const todayDow = new Date().getDay();
     let selectedDay = (todayDow >= 1 && todayDow <= 6) ? todayDow : 1;
@@ -870,7 +993,7 @@
       subEl.textContent = 'Можно заняться домашкой или отдохнуть';
     }
 
-    // ================= 3. ATTENDANCE =================
+    // ================= 4. ATTENDANCE =================
     let attendance = JSON.parse(localStorage.getItem('sh_attendance_v1') || '[]');
 
     function saveAttendance() {
@@ -949,7 +1072,7 @@
       }).join('');
     }
 
-    // ================= 4. SLEEP =================
+    // ================= 5. SLEEP =================
     function calcSleepCycles() {
       const val = document.getElementById('sleepTime').value;
       if (!val) return;
@@ -995,6 +1118,8 @@
 
     // Init all
     renderTasks();
+    renderFocusSessions();
+    updateFocusDisplay();
     initDays();
     renderAttendance();
     calcSleepCycles();
