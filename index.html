@@ -107,13 +107,14 @@
     /* Tabs */
     .tabs {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 4px;
       background: rgba(10, 19, 29, 0.85);
       padding: 5px;
       border-radius: 16px;
       border: 1px solid rgba(255, 255, 255, 0.06);
       margin-bottom: 16px;
+      overflow-x: auto;
     }
 
     .tab-btn {
@@ -122,10 +123,11 @@
       color: var(--muted);
       padding: 8px 2px;
       border-radius: 11px;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.2s ease;
+      white-space: nowrap;
     }
 
     .tab-btn.active {
@@ -488,6 +490,85 @@
       font-size: 12px;
       padding: 14px 0;
     }
+
+    /* Goals Matrix */
+    .goals-title-input {
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .goals-wrap {
+      overflow-x: auto;
+    }
+
+    .goals-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    .goals-table th,
+    .goals-table td {
+      border: 1px solid rgba(79, 195, 247, 0.22);
+      padding: 8px 4px;
+      text-align: center;
+      min-width: 44px;
+    }
+
+    .goals-table th:first-child,
+    .goals-table td:first-child {
+      position: sticky;
+      left: 0;
+      background: #102032;
+      font-weight: 700;
+      color: #FFFFFF;
+      text-align: left;
+      padding: 8px 8px;
+      min-width: 104px;
+      max-width: 140px;
+      word-break: break-word;
+      z-index: 1;
+    }
+
+    .goals-table th:not(:first-child) {
+      color: var(--primary);
+      font-weight: 800;
+    }
+
+    .goal-cell {
+      width: 28px;
+      height: 28px;
+      margin: 0 auto;
+      border-radius: 8px;
+      border: 1.5px solid rgba(79, 195, 247, 0.45);
+      background: rgba(9, 17, 26, 0.7);
+      color: #0D1824;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .goal-cell.checked {
+      background: var(--success);
+      border-color: var(--success);
+    }
+
+    .goal-add-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .goal-del-chip {
+      margin-left: 6px;
+      color: var(--danger);
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 12px;
+    }
   </style>
 </head>
 <body>
@@ -517,6 +598,7 @@
     <button class="tab-btn" id="btn-schedule" onclick="switchTab('schedule', this)">📅 Пары</button>
     <button class="tab-btn" id="btn-attendance" onclick="switchTab('attendance', this)">📊 Пропуски</button>
     <button class="tab-btn" id="btn-sleep" onclick="switchTab('sleep', this)">🌙 Сон</button>
+    <button class="tab-btn" id="btn-goals" onclick="switchTab('goals', this)">🎯 Цели</button>
   </div>
 
   <!-- TAB 1: TASKS -->
@@ -677,6 +759,36 @@
       </div>
 
       <button class="btn-primary" onclick="saveSleepSchedule()">💾 Сохранить график в бота</button>
+    </div>
+  </div>
+
+  <!-- TAB 6: GOALS -->
+  <div id="tab-goals" class="section">
+    <div class="card">
+      <div class="input-group">
+        <label>Название раздела</label>
+        <input
+          type="text"
+          id="goalsTitleInput"
+          class="goals-title-input"
+          placeholder="Например: Мои цели"
+          onchange="renameGoalsTitle(this.value)"
+        />
+      </div>
+
+      <div class="goal-add-row">
+        <input
+          type="text"
+          id="goalNameInput"
+          placeholder="Введите свою цель"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();addGoal();}"
+        />
+        <button class="btn-primary" style="width: auto; padding: 0 14px;" onclick="addGoal()">+</button>
+      </div>
+
+      <div class="goals-wrap">
+        <table class="goals-table" id="goalsTable"></table>
+      </div>
     </div>
   </div>
 
@@ -1116,6 +1228,125 @@
       }
     }
 
+    // ================= 6. GOALS MATRIX =================
+    const GOAL_DAYS = [
+      { key: '1', label: 'Пн' },
+      { key: '2', label: 'Вт' },
+      { key: '3', label: 'Ср' },
+      { key: '4', label: 'Чт' },
+      { key: '5', label: 'Пт' },
+      { key: '6', label: 'Сб' }
+    ];
+
+    let goalsState = JSON.parse(localStorage.getItem('sh_goals_v2') || 'null');
+    if (!goalsState || !Array.isArray(goalsState.goals)) {
+      goalsState = {
+        title: 'Цели',
+        goals: [],
+        checks: {}
+      };
+    }
+
+    function escapeGoalAttr(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function saveGoals() {
+      localStorage.setItem('sh_goals_v2', JSON.stringify(goalsState));
+      renderGoalsTable();
+    }
+
+    function renameGoalsTitle(newTitle) {
+      const clean = String(newTitle || '').trim();
+      goalsState.title = clean || 'Цели';
+      localStorage.setItem('sh_goals_v2', JSON.stringify(goalsState));
+      const input = document.getElementById('goalsTitleInput');
+      if (input && document.activeElement !== input) {
+        input.value = goalsState.title;
+      }
+    }
+
+    function addGoal() {
+      const input = document.getElementById('goalNameInput');
+      if (!input) return;
+      const name = input.value.trim();
+      if (!name) return;
+
+      if (!goalsState.goals.includes(name)) {
+        goalsState.goals.push(name);
+        saveGoals();
+      }
+      input.value = '';
+      tg?.HapticFeedback?.notificationOccurred('success');
+    }
+
+    function removeGoal(name) {
+      goalsState.goals = goalsState.goals.filter(g => g !== name);
+      Object.keys(goalsState.checks).forEach(k => {
+        if (k.startsWith(name + '_')) delete goalsState.checks[k];
+      });
+      saveGoals();
+    }
+
+    function toggleGoalCheck(goalName, dayKey) {
+      const key = `${goalName}_${dayKey}`;
+      goalsState.checks[key] = !goalsState.checks[key];
+      tg?.HapticFeedback?.impactOccurred('light');
+      saveGoals();
+    }
+
+    function renderGoalsTable() {
+      const titleInput = document.getElementById('goalsTitleInput');
+      if (titleInput && document.activeElement !== titleInput) {
+        titleInput.value = goalsState.title || 'Цели';
+      }
+
+      const table = document.getElementById('goalsTable');
+      if (!table) return;
+
+      if (!goalsState.goals.length) {
+        table.innerHTML = '<tr><td class="empty-state">Целей пока нет — добавь первую выше</td></tr>';
+        return;
+      }
+
+      const head = `
+        <tr>
+          <th>${escapeGoalAttr(goalsState.title || 'Цели')}</th>
+          ${GOAL_DAYS.map(d => `<th>${d.label}</th>`).join('')}
+        </tr>
+      `;
+
+      const body = goalsState.goals.map(g => {
+        const safeJs = g.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const safeHtml = escapeGoalAttr(g);
+        return `
+          <tr>
+            <td>
+              ${safeHtml}
+              <span class="goal-del-chip" onclick="removeGoal('${safeJs}')">×</span>
+            </td>
+            ${GOAL_DAYS.map(d => {
+              const checked = !!goalsState.checks[`${g}_${d.key}`];
+              return `
+                <td>
+                  <div class="goal-cell ${checked ? 'checked' : ''}" onclick="toggleGoalCheck('${safeJs}', '${d.key}')">
+                    ${checked ? '✓' : ''}
+                  </div>
+                </td>
+              `;
+            }).join('')}
+          </tr>
+        `;
+      }).join('');
+
+      table.innerHTML = head + body;
+    }
+
     // Init all
     renderTasks();
     renderFocusSessions();
@@ -1123,6 +1354,7 @@
     initDays();
     renderAttendance();
     calcSleepCycles();
+    renderGoalsTable();
 
     setInterval(() => {
       renderTasks();
